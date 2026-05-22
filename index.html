@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OKR Command Center</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #e8e8e8;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        /* API Key Setup Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        
+        .modal.hidden {
+            display: none;
+        }
+        
+        .modal-content {
+            background: #1a1a2e;
+            border: 1px solid #2a2a3e;
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+        }
+        
+        .modal-content h2 {
+            font-size: 24px;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .modal-content p {
+            color: #888;
+            margin-bottom: 24px;
+            line-height: 1.8;
+        }
+        
+        .modal-content input {
+            width: 100%;
+            background: #16213e;
+            border: 1px solid #2a2a3e;
+            border-radius: 8px;
+            padding: 12px;
+            color: #e0e0e0;
+            font-size: 14px;
+            margin-bottom: 16px;
+            font-family: monospace;
+        }
+        
+        .modal-content input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .modal-content .help-text {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        
+        .modal-content a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .modal-content a:hover {
+            text-decoration: underline;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 32px;
+            border-radius: 16px;
+            margin-bottom: 32px;
+            border: 1px solid #2a2a3e;
+        }
+        
+        h1 {
+            font-size: 36px;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 700;
+        }
+        
+        .subtitle {
+            color: #888;
+            font-size: 14px;
+        }
+        
+        .connection-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            margin-left: 12px;
+        }
+        
+        .status-connected {
+            background: #10b981;
+            color: white;
+        }
+        
+        .status-disconnected {
+            background: #ef4444;
+            color: white;
+        }
+        
+        .settings-link {
+            margin-left: 12px;
+            color: #667eea;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        
+        .settings-link:hover {
+            text-decoration: underline;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+            border-bottom: 2px solid #2a2a3e;
+        }
+        
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            font-size: 16px;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+            font-weight: 400;
+        }
+        
+        .tab:hover {
+            color: #e0e0e0;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: 600;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .card {
+            background: #1a1a2e;
+            border: 1px solid #2a2a3e;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .card h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #e0e0e0;
+        }
+        
+        .kr-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+        }
+        
+        .kr-card {
+            background: #16213e;
+            border: 1px solid #2a2a3e;
+            border-radius: 8px;
+            padding: 16px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .kr-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+        
+        .kr-card.selected {
+            border-color: #667eea;
+            background: #1e2a4a;
+            border-width: 2px;
+        }
+        
+        .kr-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        
+        .kr-progress {
+            font-size: 24px;
+            color: #667eea;
+            margin-bottom: 8px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        button.secondary {
+            background: #2a2a3e;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 200px;
+            background: #16213e;
+            border: 1px solid #2a2a3e;
+            border-radius: 8px;
+            padding: 16px;
+            color: #e0e0e0;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .alert {
+            background: #16213e;
+            border-left: 4px solid #ef4444;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .alert-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #ef4444;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        
+        .spinner {
+            border: 3px solid #2a2a3e;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-todo {
+            background: #2a2a3e;
+            color: #888;
+        }
+        
+        .error-message {
+            background: #991b1b;
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 12px;
+        }
+        
+        .extracted-item {
+            background: #16213e;
+            border: 1px solid #2a2a3e;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        
+        .extracted-item input {
+            width: 100%;
+            background: #1a1a2e;
+            border: 1px solid #2a2a3e;
+            border-radius: 4px;
+            padding: 8px;
+            color: #e0e0e0;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+        
+        .extracted-item label {
+            display: block;
+            font-size: 12px;
+            color: #888;
+            margin-top: 12px;
+        }
+        
+        .item-meta {
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .backlog-item {
+            background: #16213e;
+            border: 1px solid #2a2a3e;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .backlog-item:hover {
+            border-color: #667eea;
+        }
+        
+        .backlog-item.selected {
+            border-color: #667eea;
+            background: #1e2a4a;
+            border-width: 2px;
+        }
+        
+        .item-title {
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin-right: 6px;
+        }
+        
+        .tag-strategica {
+            background: #764ba2;
+            color: white;
+        }
+        
+        .tag-impegno {
+            background: #f093fb;
+            color: #000;
+        }
+        
+        .priority-urgent {
+            color: #ef4444;
+            font-weight: 600;
+        }
+        
+        .priority-high {
+            color: #f59e0b;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- API Key Setup Modal -->
+    <div id="api-key-modal" class="modal">
+        <div class="modal-content">
+            <h2>🔑 Configurazione API Key</h2>
+            <p>Per utilizzare questa app, inserisci la tua Anthropic API Key. Verrà salvata nel tuo browser e non sarà mai condivisa.</p>
+            
+            <label for="api-key-input" style="display: block; margin-bottom: 8px; font-size: 14px;">Anthropic API Key:</label>
+            <input 
+                type="password" 
+                id="api-key-input" 
+                placeholder="sk-ant-api03-xxxxxxxxxxxxxxxx"
+                autocomplete="off"
+            >
+            
+            <div class="help-text">
+                Non hai una API key? <a href="https://console.anthropic.com/settings/keys" target="_blank">Creala qui</a> (richiede account Anthropic con credito)
+            </div>
+            
+            <button onclick="saveApiKey()">Salva e Continua</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>🎯 OKR Command Center</h1>
+            <p class="subtitle">
+                Gestione OKR, Sprint Settimanali e Commitments LT
+                <span id="connection-status" class="connection-status status-disconnected">⚠️ Configura API Key</span>
+                <a class="settings-link" onclick="showApiKeyModal()">⚙️ Modifica API Key</a>
+            </p>
+        </header>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+            <button class="tab" onclick="switchTab('sprint')">📅 Sprint Planning</button>
+            <button class="tab" onclick="switchTab('verbale')">📝 Verbale → Task</button>
+        </div>
+        
+        <!-- DASHBOARD TAB -->
+        <div id="dashboard" class="tab-content active">
+            <div class="card">
+                <h2>I tuoi 4 Key Results - P2 2026</h2>
+                <div id="kr-dashboard">
+                    <div class="loading">
+                        <p>Configura la tua API key per vedere i dati da ClickUp</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>🔔 Alert e Notifiche</h2>
+                <div id="alerts-container">
+                    <p style="color: #888;">Configura la tua API key per vedere gli alert</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- SPRINT PLANNING TAB -->
+        <div id="sprint" class="tab-content">
+            <div class="card">
+                <h2>📅 Crea Nuovo Sprint Settimanale</h2>
+                <p style="color: #888; margin-bottom: 20px;">Seleziona 1-2 KR su cui concentrarti questa settimana, poi scegli 3-5 task dal backlog.</p>
+                
+                <h3 style="margin-bottom: 12px; font-size: 16px;">1. Scegli i KR focus della settimana</h3>
+                <div id="kr-selector">
+                    <div class="loading">
+                        <p>Configura la tua API key per vedere i KR</p>
+                    </div>
+                </div>
+                
+                <h3 style="margin: 24px 0 12px; font-size: 16px;">2. Seleziona task dal Backlog</h3>
+                <div id="backlog-selector">
+                    <div class="loading">
+                        <p>Configura la tua API key per vedere il backlog</p>
+                    </div>
+                </div>
+                
+                <div class="button-group">
+                    <button onclick="createSprint()" id="create-sprint-btn" disabled>Crea Sprint</button>
+                    <button class="secondary" onclick="resetSprint()">Reset Selezione</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- VERBALE TAB -->
+        <div id="verbale" class="tab-content">
+            <div class="card">
+                <h2>📝 Estrai Impegni da Verbale</h2>
+                <p style="color: #888; margin-bottom: 20px;">Incolla il verbale della riunione (trascrizione o appunti) e Claude estrarrà automaticamente gli impegni con owner e scadenze.</p>
+                
+                <textarea id="verbale-input" placeholder="Incolla qui il verbale della riunione..."></textarea>
+                
+                <div class="button-group">
+                    <button onclick="extractCommitments()">Estrai Impegni</button>
+                    <button class="secondary" onclick="clearVerbale()">Pulisci</button>
+                </div>
+                
+                <div id="extracted-commitments"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Configuration
+        const CONFIG = {
+            clickup: {
+                listIds: {
+                    okr: '901523506290',
+                    backlog: '901523506302',
+                    sprint: '901523506297',
+                    commitments: '901523506284'
+                },
+                mcpServerUrl: 'https://mcp.clickup.com/mcp'
+            },
+            claudeModel: 'claude-sonnet-4-20250514',
+            anthropicApiUrl: 'https://api.anthropic.com/v1/messages'
+        };
+        
+        // State
+        let state = {
+            okrData: [],
+            backlogData: [],
+            selectedKRs: [],
+            selectedTasks: [],
+            extractedCommitments: [],
+            isConfigured: false,
+            apiKey: null
+        };
+        
+        // Check API Key on load
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedKey = localStorage.getItem('anthropic_api_key');
+            if (savedKey) {
+                state.apiKey = savedKey;
+                state.isConfigured = true;
+                document.getElementById('api-key-modal').classList.add('hidden');
+                document.getElementById('connection-status').className = 'connection-status status-connected';
+                document.getElementById('connection-status').textContent = '✓ Connesso';
+                loadDashboard();
+            } else {
+                document.getElementById('api-key-modal').classList.remove('hidden');
+            }
+        });
+        
+        function showApiKeyModal() {
+            document.getElementById('api-key-modal').classList.remove('hidden');
+            document.getElementById('api-key-input').value = '';
+        }
+        
+        function saveApiKey() {
+            const apiKey = document.getElementById('api-key-input').value.trim();
+            
+            if (!apiKey || !apiKey.startsWith('sk-ant-api')) {
+                alert('API key non valida. Deve iniziare con sk-ant-api');
+                return;
+            }
+            
+            localStorage.setItem('anthropic_api_key', apiKey);
+            state.apiKey = apiKey;
+            state.isConfigured = true;
+            
+            document.getElementById('api-key-modal').classList.add('hidden');
+            document.getElementById('connection-status').className = 'connection-status status-connected';
+            document.getElementById('connection-status').textContent = '✓ Connesso';
+            
+            loadDashboard();
+        }
+        
+        // API Call Helper
+        async function callClaudeAPI(messages, includeClickUpMCP = false) {
+            if (!state.isConfigured || !state.apiKey) {
+                throw new Error('API key non configurata');
+            }
+            
+            const requestBody = {
+                model: CONFIG.claudeModel,
+                max_tokens: 4000,
+                messages: messages
+            };
+            
+            if (includeClickUpMCP) {
+                requestBody.mcp_servers = [{
+                    type: 'url',
+                    url: CONFIG.clickup.mcpServerUrl,
+                    name: 'clickup-mcp'
+                }];
+            }
+            
+            const response = await fetch(CONFIG.anthropicApiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'x-api-key': state.apiKey,
+                    'anthropic-version': '2023-06-01'
+                },
+                body: JSON.stringify(requestBody)
+            });
+            
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error?.message || 'API call failed');
+            }
+            
+            return await response.json();
+        }
+        
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            if (tabName === 'dashboard') loadDashboard();
+            if (tabName === 'sprint') loadSprintPlanning();
+        }
+        
+        // Load Dashboard
+        async function loadDashboard() {
+            if (!state.isConfigured) return;
+            
+            const container = document.getElementById('kr-dashboard');
+            container.innerHTML = '<div class="loading"><div class="spinner"></div><p>Caricamento OKR da ClickUp...</p></div>';
+            
+            try {
+                const data = await callClaudeAPI([{
+                    role: 'user',
+                    content: `Using ClickUp MCP server, get all tasks from list ID ${CONFIG.clickup.listIds.okr}. 
+                    
+Return ONLY a valid JSON array (no markdown, no explanation) with this exact structure:
+[
+  {
+    "id": "task_id",
+    "name": "task name",
+    "status": "status name",
+    "due_date": "YYYY-MM-DD or null"
+  }
+]`
+                }], true);
+                
+                const textContent = data.content.find(c => c.type === 'text')?.text || '[]';
+                const cleanJson = textContent.replace(/```json\n?|\n?```/g, '').trim();
+                const tasks = JSON.parse(cleanJson);
+                
+                state.okrData = tasks.map(t => ({
+                    id: t.id,
+                    name: t.name,
+                    progress: 0,
+                    status: t.status || 'to do',
+                    dueDate: t.due_date
+                }));
+                
+                renderKRDashboard();
+                renderAlerts();
+                
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                container.innerHTML = `<div class="error-message">Errore: ${error.message}</div>`;
+                showPlaceholderData();
+            }
+        }
+        
+        function renderKRDashboard() {
+            const html = `
+                <div class="kr-grid">
+                    ${state.okrData.map(kr => `
+                        <div class="kr-card">
+                            <div class="kr-title">${kr.name}</div>
+                            <div class="kr-progress">${kr.progress}%</div>
+                            <div class="item-meta">Scadenza: ${formatDate(kr.dueDate)}</div>
+                            <div class="status-badge status-todo">${kr.status}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            document.getElementById('kr-dashboard').innerHTML = html;
+        }
+        
+        function renderAlerts() {
+            const html = `
+                <div class="alert">
+                    <div class="alert-title">⚠️ KR senza avanzamento</div>
+                    <p>I KR sono ancora a 0%. Crea il tuo primo sprint per iniziare a lavorarci.</p>
+                </div>
+            `;
+            document.getElementById('alerts-container').innerHTML = html;
+        }
+        
+        // Sprint Planning
+        async function loadSprintPlanning() {
+            if (!state.isConfigured) return;
+            
+            const krSelector = document.getElementById('kr-selector');
+            const backlogSelector = document.getElementById('backlog-selector');
+            
+            krSelector.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            backlogSelector.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+            
+            try {
+                const data = await callClaudeAPI([{
+                    role: 'user',
+                    content: `Using ClickUp MCP, get tasks from these lists:
+- OKR list: ${CONFIG.clickup.listIds.okr}
+- Backlog list: ${CONFIG.clickup.listIds.backlog}
+
+Return ONLY valid JSON (no markdown) with this structure:
+{
+  "okr": [{"id": "...", "name": "..."}],
+  "backlog": [{"id": "...", "name": "...", "tags": [...], "priority": "...", "due_date": "..."}]
+}`
+                }], true);
+                
+                const textContent = data.content.find(c => c.type === 'text')?.text || '{"okr":[],"backlog":[]}';
+                const cleanJson = textContent.replace(/```json\n?|\n?```/g, '').trim();
+                const tasksData = JSON.parse(cleanJson);
+                
+                state.okrData = tasksData.okr || [];
+                state.backlogData = tasksData.backlog || [];
+                
+                renderKRSelector();
+                renderBacklogSelector();
+                
+            } catch (error) {
+                console.error('Error loading sprint planning:', error);
+                krSelector.innerHTML = `<div class="error-message">Errore caricamento KR</div>`;
+                backlogSelector.innerHTML = `<div class="error-message">Errore caricamento backlog</div>`;
+            }
+        }
+        
+        function renderKRSelector() {
+            const html = `
+                <div class="kr-grid">
+                    ${state.okrData.map(kr => `
+                        <div class="kr-card ${state.selectedKRs.includes(kr.id) ? 'selected' : ''}" 
+                             data-kr-id="${kr.id}">
+                            <div class="kr-title">${kr.name}</div>
+                            <div class="kr-progress">0%</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            document.getElementById('kr-selector').innerHTML = html;
+            
+            document.querySelectorAll('.kr-card').forEach(card => {
+                card.addEventListener('click', () => toggleKR(card.dataset.krId));
+            });
+        }
+        
+        function renderBacklogSelector() {
+            const html = state.backlogData.map(item => `
+                <div class="backlog-item ${state.selectedTasks.includes(item.id) ? 'selected' : ''}"
+                     data-task-id="${item.id}">
+                    <div class="item-title">${item.name}</div>
+                    <div class="item-meta">
+                        ${item.tags ? item.tags.map(tag => `<span class="tag tag-${tag.includes('strategica') ? 'strategica' : 'impegno'}">${tag}</span>`).join('') : ''}
+                        ${item.priority ? `<span class="priority-${item.priority}">${item.priority.toUpperCase()}</span>` : ''}
+                        ${item.due_date ? `| Scadenza: ${formatDate(item.due_date)}` : ''}
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('backlog-selector').innerHTML = html;
+            
+            document.querySelectorAll('.backlog-item').forEach(item => {
+                item.addEventListener('click', () => toggleTask(item.dataset.taskId));
+            });
+        }
+        
+        function toggleKR(krId) {
+            if (state.selectedKRs.includes(krId)) {
+                state.selectedKRs = state.selectedKRs.filter(id => id !== krId);
+            } else {
+                if (state.selectedKRs.length >= 2) {
+                    alert('Seleziona massimo 2 KR per sprint');
+                    return;
+                }
+                state.selectedKRs.push(krId);
+            }
+            updateSelectionUI();
+        }
+        
+        function toggleTask(taskId) {
+            if (state.selectedTasks.includes(taskId)) {
+                state.selectedTasks = state.selectedTasks.filter(id => id !== taskId);
+            } else {
+                if (state.selectedTasks.length >= 5) {
+                    alert('Seleziona massimo 5 task per sprint');
+                    return;
+                }
+                state.selectedTasks.push(taskId);
+            }
+            updateSelectionUI();
+        }
+        
+        function updateSelectionUI() {
+            document.querySelectorAll('.kr-card').forEach(card => {
+                if (state.selectedKRs.includes(card.dataset.krId)) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            });
+            
+            document.querySelectorAll('.backlog-item').forEach(item => {
+                if (state.selectedTasks.includes(item.dataset.taskId)) {
+                    item.classList.add('selected');
+                } else {
+                    item.classList.remove('selected');
+                }
+            });
+            
+            const btn = document.getElementById('create-sprint-btn');
+            btn.disabled = state.selectedKRs.length === 0 || state.selectedTasks.length === 0;
+        }
+        
+        async function createSprint() {
+            if (!state.isConfigured) {
+                alert('Configura prima la tua API key');
+                showApiKeyModal();
+                return;
+            }
+            
+            if (state.selectedKRs.length === 0 || state.selectedTasks.length === 0) {
+                alert('Seleziona almeno 1 KR e 1 task');
+                return;
+            }
+            
+            const btn = document.getElementById('create-sprint-btn');
+            btn.disabled = true;
+            btn.textContent = 'Creazione in corso...';
+            
+            try {
+                const weekNumber = Math.ceil((new Date() - new Date(new Date().getFullYear(), 0, 1)) / 604800000);
+                const sprintName = `Sprint Settimana ${weekNumber} - ${new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}`;
+                
+                await callClaudeAPI([{
+                    role: 'user',
+                    content: `Using ClickUp MCP:
+1. Create a new task in list ${CONFIG.clickup.listIds.sprint}
+2. Task name: "${sprintName}"
+3. Description: "KR Focus: ${state.selectedKRs.length} | Task: ${state.selectedTasks.length}"
+4. Link these tasks as related: ${state.selectedTasks.join(', ')}
+
+Confirm when created with task ID.`
+                }], true);
+                
+                alert('✅ Sprint creato con successo!\n\nVerifica su ClickUp nella lista "Sprint Settimanali GB"');
+                resetSprint();
+                
+            } catch (error) {
+                alert('❌ Errore nella creazione dello sprint:\n' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Crea Sprint';
+            }
+        }
+        
+        function resetSprint() {
+            state.selectedKRs = [];
+            state.selectedTasks = [];
+            updateSelectionUI();
+        }
+        
+        // Verbale processing
+        async function extractCommitments() {
+            const verbaleText = document.getElementById('verbale-input').value.trim();
+            
+            if (!verbaleText) {
+                alert('Incolla prima il verbale della riunione');
+                return;
+            }
+            
+            if (!state.isConfigured) {
+                alert('Configura prima la tua API key');
+                showApiKeyModal();
+                return;
+            }
+            
+            const container = document.getElementById('extracted-commitments');
+            container.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Claude sta analizzando il verbale ed estraendo gli impegni...</p>
+                </div>
+            `;
+            
+            try {
+                const data = await callClaudeAPI([{
+                    role: 'user',
+                    content: `Analizza questo verbale di riunione ed estrai SOLO gli impegni concreti presi con owner e scadenza.
+
+VERBALE:
+${verbaleText}
+
+Rispondi SOLO con un JSON array (nessun markdown, nessun testo aggiuntivo) nel formato:
+[
+  {
+    "task": "Descrizione breve impegno",
+    "owner": "Nome persona (sigla se riconoscibile: FX, AR, GB, AP, PM, etc.)",
+    "dueDate": "YYYY-MM-DD oppure null se non specificata",
+    "linkedKR": "KR o area di riferimento",
+    "confidence": "high/medium/low"
+  }
+]
+
+REGOLE IMPORTANTI:
+- Solo impegni con owner chiaro e azione concreta
+- Ignora discussioni generiche o stati dell'arte
+- Se la scadenza è relativa ("giovedì", "prossima settimana"), calcolala come data assoluta (oggi è ${new Date().toLocaleDateString('it-IT')})
+- Se manca owner o è ambiguo, metti confidence = "low"
+- Se non ci sono impegni, restituisci array vuoto []`
+                }], false);
+                
+                const textContent = data.content.find(c => c.type === 'text')?.text || '[]';
+                const cleanJson = textContent.replace(/```json\n?|\n?```/g, '').trim();
+                const commitments = JSON.parse(cleanJson);
+                
+                state.extractedCommitments = commitments;
+                renderExtractedCommitments();
+                
+            } catch (error) {
+                container.innerHTML = `<div class="error-message">Errore nell'estrazione: ${error.message}</div>`;
+            }
+        }
+        
+        function renderExtractedCommitments() {
+            if (state.extractedCommitments.length === 0) {
+                document.getElementById('extracted-commitments').innerHTML = `
+                    <div style="margin-top: 24px; padding: 16px; background: #16213e; border-radius: 8px;">
+                        <p style="color: #888;">Nessun impegno trovato nel verbale. Verifica che ci siano azioni concrete con owner specificati.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const html = `
+                <div style="margin-top: 24px;">
+                    <h3 style="margin-bottom: 16px; font-size: 18px;">📋 Impegni Estratti (${state.extractedCommitments.length})</h3>
+                    ${state.extractedCommitments.map((c, i) => `
+                        <div class="extracted-item">
+                            <strong>Impegno ${i + 1}</strong>
+                            <label>Task</label>
+                            <input type="text" value="${c.task}" id="task-${i}">
+                            <label>Owner</label>
+                            <input type="text" value="${c.owner}" id="owner-${i}">
+                            <label>Scadenza</label>
+                            <input type="date" value="${c.dueDate || ''}" id="due-${i}">
+                            <label>Collegato a KR</label>
+                            <input type="text" value="${c.linkedKR}" id="kr-${i}">
+                            <div class="item-meta" style="margin-top: 8px;">Confidenza: ${c.confidence}</div>
+                        </div>
+                    `).join('')}
+                    <div class="button-group">
+                        <button onclick="createCommitmentTasks()">Crea Tutti i Task in ClickUp</button>
+                        <button class="secondary" onclick="clearExtracted()">Annulla</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('extracted-commitments').innerHTML = html;
+        }
+        
+        async function createCommitmentTasks() {
+            if (!state.isConfigured) {
+                alert('Configura prima la tua API key');
+                return;
+            }
+            
+            if (state.extractedCommitments.length === 0) return;
+            
+            try {
+                const updatedCommitments = state.extractedCommitments.map((c, i) => ({
+                    task: document.getElementById(`task-${i}`).value,
+                    owner: document.getElementById(`owner-${i}`).value,
+                    dueDate: document.getElementById(`due-${i}`).value,
+                    linkedKR: document.getElementById(`kr-${i}`).value
+                }));
+                
+                await callClaudeAPI([{
+                    role: 'user',
+                    content: `Using ClickUp MCP, create these tasks in list ${CONFIG.clickup.listIds.commitments}:
+
+${JSON.stringify(updatedCommitments.map(c => ({
+    name: c.task,
+    description: `Owner: ${c.owner}\\nCollegato a: ${c.linkedKR}`,
+    due_date: c.dueDate || null,
+    tags: ['Commitment LT']
+})), null, 2)}
+
+Create all tasks and confirm when done.`
+                }], true);
+                
+                alert('✅ Task creati con successo!\n\nVerifica nella lista "Commitments LT" su ClickUp.');
+                clearVerbale();
+                
+            } catch (error) {
+                alert('❌ Errore nella creazione dei task:\n' + error.message);
+            }
+        }
+        
+        function clearVerbale() {
+            document.getElementById('verbale-input').value = '';
+            document.getElementById('extracted-commitments').innerHTML = '';
+            state.extractedCommitments = [];
+        }
+        
+        function clearExtracted() {
+            document.getElementById('extracted-commitments').innerHTML = '';
+            state.extractedCommitments = [];
+        }
+        
+        function formatDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+        
+        function showPlaceholderData() {
+            state.okrData = [
+                { id: '1', name: 'KR1 — Chiarezza del sistema', progress: 0, status: 'to do', dueDate: '2026-08-31' },
+                { id: '2', name: 'KR2 — Disciplina di esecuzione', progress: 0, status: 'to do', dueDate: '2026-08-31' },
+                { id: '3', name: 'KR3 — Qualità del Leadership Team', progress: 0, status: 'to do', dueDate: '2026-08-31' },
+                { id: '4', name: 'KR4 — Focus e sostenibilità', progress: 0, status: 'to do', dueDate: '2026-08-31' }
+            ];
+            
+            renderKRDashboard();
+            renderAlerts();
+        }
+    </script>
+</body>
+</html>
